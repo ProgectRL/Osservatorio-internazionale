@@ -1,0 +1,668 @@
+{
+  "_nota": "Elenco delle fonti e dei temi. Modifica questo file per aggiungere o togliere fonti: lo script strumenti/raccogli_feed.py lo legge a ogni esecuzione. 'attiva': false sospende una fonte. Nelle parole chiave dei temi, il simbolo = davanti indica la parola intera; altrimenti si cerca l'inizio di parola.",
+  "fonti": [
+    {
+      "nome": "Limes",
+      "url": "https://www.limesonline.com/rss/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Le Grand Continent",
+      "url": "https://legrandcontinent.eu/it/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Caffè Geopolitico",
+      "url": "https://ilcaffegeopolitico.net/feed",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Notizie Geopolitiche",
+      "url": "https://www.notiziegeopolitiche.net/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Geopolitica.info",
+      "url": "https://geopolitica.info/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Formiche",
+      "url": "https://formiche.net/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Analisi Difesa",
+      "url": "https://www.analisidifesa.it/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Difesa Online",
+      "url": "https://www.difesaonline.it/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "East Journal",
+      "url": "https://www.eastjournal.net/feed",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Pagine Esteri",
+      "url": "https://pagineesteri.it/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Osservatorio Diritti",
+      "url": "https://www.osservatoriodiritti.it/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Internazionale",
+      "url": "https://www.internazionale.it/sitemaps/rss.xml",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "ANSA Mondo",
+      "url": "https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Rai News Esteri",
+      "url": "https://www.rainews.it/rss/esteri",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Il Post Mondo",
+      "url": "https://www.ilpost.it/mondo/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Sole 24 Ore Mondo",
+      "url": "https://www.ilsole24ore.com/rss/mondo.xml",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Crisis Group",
+      "url": "https://www.crisisgroup.org/rss.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "RAND",
+      "url": "https://www.rand.org/pubs/commentary.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Foreign Affairs",
+      "url": "https://www.foreignaffairs.com/rss.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Foreign Policy",
+      "url": "https://foreignpolicy.com/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "War on the Rocks",
+      "url": "https://warontherocks.com/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Atlantic Council",
+      "url": "https://www.atlanticcouncil.org/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "ECFR",
+      "url": "https://ecfr.eu/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "The Diplomat",
+      "url": "https://thediplomat.com/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "SIPRI",
+      "url": "https://www.sipri.org/rss/combined.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Stimson",
+      "url": "https://www.stimson.org/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "GMF",
+      "url": "https://www.gmfus.org/rss.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Hudson",
+      "url": "https://www.hudson.org/rss.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Lowy Interpreter",
+      "url": "https://www.lowyinstitute.org/the-interpreter/rss.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Responsible Statecraft",
+      "url": "https://responsiblestatecraft.org/feeds/feed.rss",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Arms Control Assoc.",
+      "url": "https://www.armscontrol.org/rss.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Bellingcat",
+      "url": "https://www.bellingcat.com/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "Lawfare",
+      "url": "https://www.lawfaremedia.org/feeds/articles",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi"
+    },
+    {
+      "nome": "BBC World",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Al Jazeera",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "The Guardian",
+      "url": "https://www.theguardian.com/world/rss",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "DW",
+      "url": "https://rss.dw.com/rdf/rss-en-world",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "France 24",
+      "url": "https://www.france24.com/en/rss",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Politico Europe",
+      "url": "https://www.politico.eu/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Kyiv Independent",
+      "url": "https://kyivindependent.com/news-archive/rss/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Meduza",
+      "url": "https://meduza.io/rss/en/all",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "The Africa Report",
+      "url": "https://www.theafricareport.com/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Asia Times",
+      "url": "https://asiatimes.com/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "Defense News",
+      "url": "https://www.defensenews.com/arc/outboundfeeds/rss/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "ReliefWeb",
+      "url": "https://reliefweb.int/updates/rss.xml",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "notizie"
+    },
+    {
+      "nome": "ISPI",
+      "url": "https://www.ispionline.it/it/feed",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi",
+      "attiva": false,
+      "nota": "Il sito blocca i lettori automatici (errore 403)"
+    },
+    {
+      "nome": "Affari Internazionali",
+      "url": "https://www.affarinternazionali.it/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi",
+      "attiva": false,
+      "nota": "Il feed è fermo ad aprile 2026"
+    },
+    {
+      "nome": "Atlante Guerre",
+      "url": "https://www.atlanteguerre.it/feed/",
+      "lingua": "it",
+      "ambito": "ita",
+      "tipo": "analisi",
+      "attiva": false,
+      "nota": "Il feed risponde ma è vuoto"
+    },
+    {
+      "nome": "CSIS",
+      "url": "https://www.csis.org/analysis/feed",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi",
+      "attiva": false,
+      "nota": "Feed rimosso dal sito (404); quello generico è fermo al 2016"
+    },
+    {
+      "nome": "Brookings",
+      "url": "https://www.brookings.edu/feed/",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi",
+      "attiva": false,
+      "nota": "Il feed ora rimanda alla home page"
+    },
+    {
+      "nome": "Carnegie",
+      "url": "https://carnegieendowment.org/rss/solr/?lang=en",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi",
+      "attiva": false,
+      "nota": "Il feed risponde ma è vuoto"
+    },
+    {
+      "nome": "Chatham House",
+      "url": "https://www.chathamhouse.org/rss",
+      "lingua": "en",
+      "ambito": "int",
+      "tipo": "analisi",
+      "attiva": false,
+      "nota": "Il sito blocca i lettori automatici (errore 403)"
+    }
+  ],
+  "temi": [
+    {
+      "id": "russia",
+      "nome": "Russia e Ucraina",
+      "parole": [
+        "russ",
+        "ucrain",
+        "ukrain",
+        "mosca",
+        "moscow",
+        "kiev",
+        "kyiv",
+        "cremlino",
+        "kremlin",
+        "putin",
+        "zelensk",
+        "donbas",
+        "crimea",
+        "kharkiv",
+        "odessa",
+        "odesa"
+      ]
+    },
+    {
+      "id": "medioriente",
+      "nome": "Medio Oriente",
+      "parole": [
+        "medio oriente",
+        "middle east",
+        "israel",
+        "gaza",
+        "cisgiordania",
+        "west bank",
+        "saudi",
+        "sauditi",
+        "golfo",
+        "gulf",
+        "libano",
+        "leban",
+        "siria",
+        "syria",
+        "houthi",
+        "yemen",
+        "hezbollah",
+        "hamas",
+        "palestin",
+        "gerusalemme",
+        "jerusalem",
+        "netanyahu",
+        "beirut",
+        "iraq",
+        "giordania",
+        "jordan",
+        "qatar",
+        "emirati",
+        "uae"
+      ]
+    },
+    {
+      "id": "iran",
+      "nome": "Iran",
+      "parole": [
+        "iran",
+        "teheran",
+        "tehran",
+        "khamenei",
+        "pasdaran",
+        "irgc",
+        "hormuz",
+        "pezeshkian"
+      ]
+    },
+    {
+      "id": "cina",
+      "nome": "Cina e Indo-Pacifico",
+      "parole": [
+        "cina",
+        "china",
+        "chines",
+        "cinese",
+        "pechino",
+        "beijing",
+        "taiwan",
+        "indo-pacific",
+        "mar cinese",
+        "south china sea",
+        "xi jinping",
+        "hong kong",
+        "xinjiang",
+        "tibet"
+      ]
+    },
+    {
+      "id": "usa",
+      "nome": "Stati Uniti",
+      "parole": [
+        "stati uniti",
+        "=usa",
+        "u.s.",
+        "=america",
+        "american",
+        "washington",
+        "trump",
+        "casa bianca",
+        "white house",
+        "pentagon",
+        "congress",
+        "vance",
+        "rubio"
+      ]
+    },
+    {
+      "id": "europa",
+      "nome": "Europa e NATO",
+      "parole": [
+        "europa",
+        "europe",
+        "nato",
+        "=ue",
+        "=eu",
+        "unione europea",
+        "european",
+        "bruxelles",
+        "brussels",
+        "von der leyen",
+        "baltic",
+        "baltico",
+        "polonia",
+        "poland",
+        "balcani",
+        "balkan",
+        "serbia",
+        "kosovo",
+        "bosnia",
+        "germania",
+        "germany",
+        "francia",
+        "france",
+        "macron",
+        "merz",
+        "moldavia",
+        "moldova",
+        "georgia"
+      ]
+    },
+    {
+      "id": "africa",
+      "nome": "Africa",
+      "parole": [
+        "africa",
+        "sahel",
+        "libia",
+        "libya",
+        "etiopia",
+        "ethiopia",
+        "somalia",
+        "sudan",
+        "=niger",
+        "=mali",
+        "burkina",
+        "nigeria",
+        "maghreb",
+        "tunisia",
+        "egitto",
+        "egypt",
+        "marocco",
+        "morocco",
+        "algeria",
+        "congo",
+        "kenya",
+        "mozambico",
+        "mozambique",
+        "wagner",
+        "africa corps"
+      ]
+    },
+    {
+      "id": "asia",
+      "nome": "Asia",
+      "parole": [
+        "asia",
+        "pacific",
+        "pacifico",
+        "japan",
+        "giappone",
+        "giappones",
+        "korea",
+        "corea",
+        "india",
+        "pakistan",
+        "afghanistan",
+        "asean",
+        "myanmar",
+        "philippines",
+        "filippine",
+        "indonesia",
+        "vietnam",
+        "bangladesh",
+        "kazakh",
+        "central asia",
+        "asia centrale"
+      ]
+    },
+    {
+      "id": "latam",
+      "nome": "America Latina",
+      "parole": [
+        "america latina",
+        "latin america",
+        "venezuela",
+        "messico",
+        "mexico",
+        "brasile",
+        "brazil",
+        "argentin",
+        "colombia",
+        "cuba",
+        "cile",
+        "chile",
+        "peru",
+        "bolivia",
+        "ecuador",
+        "haiti",
+        "panama",
+        "nicaragua",
+        "lula",
+        "milei",
+        "maduro"
+      ]
+    },
+    {
+      "id": "difesa",
+      "nome": "Difesa e sicurezza",
+      "parole": [
+        "difesa",
+        "defense",
+        "defence",
+        "militar",
+        "military",
+        "armi",
+        "arms",
+        "weapon",
+        "missil",
+        "missile",
+        "drone",
+        "nucleare",
+        "nuclear",
+        "esercito",
+        "army",
+        "navy",
+        "marina",
+        "terroris",
+        "intelligence",
+        "cyber"
+      ]
+    },
+    {
+      "id": "economia",
+      "nome": "Economia ed energia",
+      "parole": [
+        "econom",
+        "dazi",
+        "tariff",
+        "sanzion",
+        "sanction",
+        "commercio",
+        "trade",
+        "energia",
+        "energy",
+        "petrolio",
+        "oil",
+        "gas",
+        "gnl",
+        "lng",
+        "materie prime",
+        "critical minerals",
+        "terre rare",
+        "rare earth",
+        "inflazion",
+        "inflation",
+        "clima",
+        "climate"
+      ]
+    }
+  ]
+}
