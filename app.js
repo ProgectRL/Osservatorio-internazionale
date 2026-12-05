@@ -5,15 +5,17 @@
 
 const DATI = "data/articoli.json";
 const CONFIG = "fonti.json";
-const PER_PAGINA = 50;
+const PER_PAGINA = 40;
 const AGGIORNA_OGNI = 15 * 60 * 1000;   // ricarica automatica se la pagina è aperta
 const CHIAVE = "osg.";                    // prefisso per localStorage
+const PREDEFINITI = { ambito: "tutte", tipo: "tutti", vista: "tutti", tema: "tutti", fonte: "", q: "" };
 
 const $ = id => document.getElementById(id);
+const ico = (nome, extra = "") => `<svg aria-hidden="true"${extra}><use href="#i-${nome}"/></svg>`;
 
 // ── stato ────────────────────────────────────────────────────────────────
 let articoli = [];
-let fonti = [];          // da fonti.json (attive), con colore
+let fonti = [];          // da fonti.json (attive), con tonalità di colore
 let statoFonti = {};     // nome → {ok, articoli, errore}
 let temi = [];           // [{id, nome, re}]
 let aggiornato = null;
@@ -21,11 +23,11 @@ let aperto = null;
 let mostrati = PER_PAGINA;
 let ultimaVisita = 0;
 
-const filtri = { ambito: "tutte", tipo: "tutti", vista: "tutti", tema: "tutti", fonte: "", q: "" };
+const filtri = { ...PREDEFINITI };
 
 const memoria = {
   leggi(k, def) { try { const v = localStorage.getItem(CHIAVE + k); return v ? JSON.parse(v) : def; } catch { return def; } },
-  scrivi(k, v) { try { localStorage.setItem(CHIAVE + k, JSON.stringify(v)); } catch { /* spazio esaurito o privato */ } },
+  scrivi(k, v) { try { localStorage.setItem(CHIAVE + k, JSON.stringify(v)); } catch { /* spazio esaurito o navigazione privata */ } },
 };
 let salvati = memoria.leggi("salvati", {});            // id → articolo
 let letti = new Set(memoria.leggi("letti", []));
@@ -36,11 +38,12 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ENT[c]);
 const linkSicuro = u => (/^https?:\/\//i.test(u || "") ? u : null);
 const piega = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-function coloreFonte(nome) {
+function tonalita(nome) {
   let h = 0;
   for (const c of nome) h = (h * 31 + c.codePointAt(0)) >>> 0;
-  return `hsl(${h % 360} 62% 66%)`;   // luminosità alta: leggibile sullo sfondo scuro
+  return h % 360;
 }
+const tonoFonte = nome => fonti.find(f => f.nome === nome)?.h ?? tonalita(nome);
 
 function tempoFa(iso) {
   const t = Date.parse(iso);
@@ -53,15 +56,36 @@ function tempoFa(iso) {
   return new Date(t).toLocaleDateString("it-IT", { day: "numeric", month: "short" });
 }
 
+function orario(iso) {
+  const t = Date.parse(iso);
+  if (isNaN(t)) return "";
+  if (Date.now() - t < 3600 * 1000) return tempoFa(iso);
+  return new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+}
+
 const dataEstesa = iso => new Date(iso).toLocaleString("it-IT",
   { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+function etichettaGiorno(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "Senza data";
+  const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+  const g = new Date(d); g.setHours(0, 0, 0, 0);
+  const diff = Math.round((oggi - g) / 86400000);
+  if (diff <= 0) return "Oggi";
+  if (diff === 1) return "Ieri";
+  const testo = d.toLocaleDateString("it-IT", diff < 7
+    ? { weekday: "long", day: "numeric", month: "long" }
+    : { day: "numeric", month: "long" });
+  return testo.charAt(0).toUpperCase() + testo.slice(1);
+}
 
 function notifica(testo) {
   const el = $("notifica");
   el.textContent = testo;
   el.hidden = false;
   clearTimeout(notifica.t);
-  notifica.t = setTimeout(() => { el.hidden = true; }, 2600);
+  notifica.t = setTimeout(() => { el.hidden = true; }, 2400);
 }
 
 // Parole chiave dei temi: inizio di parola, oppure parola intera con "="
@@ -84,16 +108,14 @@ function preparaArticolo(a) {
 // ── filtri e URL ─────────────────────────────────────────────────────────
 function leggiURL() {
   const p = new URLSearchParams(location.hash.slice(1));
-  for (const k of Object.keys(filtri)) {
-    if (p.has(k)) filtri[k] = p.get(k);
-  }
+  for (const k of Object.keys(filtri)) filtri[k] = p.has(k) ? p.get(k) : PREDEFINITI[k];
   $("cerca").value = filtri.q;
+  if (filtri.q) mostraCerca(true, false);
 }
 
 function scriviURL() {
-  const def = { ambito: "tutte", tipo: "tutti", vista: "tutti", tema: "tutti", fonte: "", q: "" };
   const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(filtri)) if (v && v !== def[k]) p.set(k, v);
+  for (const [k, v] of Object.entries(filtri)) if (v && v !== PREDEFINITI[k]) p.set(k, v);
   const h = p.toString();
   history.replaceState(null, "", h ? "#" + h : location.pathname + location.search);
 }
@@ -122,108 +144,131 @@ function insieme() {
   return articoli.concat(extra).sort((a, b) => (b.data || "").localeCompare(a.data || ""));
 }
 
-function imposta(chiave, valore) {
+function imposta(chiave, valore, { scorri = true } = {}) {
   filtri[chiave] = valore;
   aperto = null;
   mostrati = PER_PAGINA;
   scriviURL();
   disegnaTutto();
+  if (scorri && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
 }
 
+// filtri del pannello che non si vedono nella testata
+const filtriNascosti = () => ["ambito", "tipo", "vista", "fonte"]
+  .filter(k => filtri[k] !== PREDEFINITI[k] && !(k === "vista" && filtri.vista === "salvati")).length;
+
 // ── disegno ──────────────────────────────────────────────────────────────
-function bottoni(contenitore, chiave, voci, classe = "tab") {
+function segmenti(contenitore, chiave, voci) {
   const base = insieme();
   $(contenitore).innerHTML = voci.map(v => {
-    const n = v.conta === false ? "" : base.filter(a => passa(a, chiave) && (v.test ? v.test(a) : true)).length;
-    if (v.nascondiSeVuoto && n === 0 && filtri[chiave] !== v.id) return "";
-    const attivo = filtri[chiave] === v.id;
-    return `<button type="button" class="${classe}" data-chiave="${chiave}" data-valore="${esc(v.id)}" aria-pressed="${attivo}">` +
-      `${esc(v.nome)}${n === "" ? "" : ` <span class="conta">${n}</span>`}</button>`;
+    const n = base.filter(a => passa(a, chiave) && (v.test ? v.test(a) : true)).length;
+    return `<button type="button" class="segmento" data-chiave="${chiave}" data-valore="${esc(v.id)}" aria-pressed="${filtri[chiave] === v.id}">` +
+      `${esc(v.nome)}<span class="conta num">${n}</span></button>`;
   }).join("");
 }
 
 function disegnaFiltri() {
-  bottoni("tabAmbito", "ambito", [
+  const base = insieme();
+  // temi: chip scorrevoli nella testata
+  $("barraTemi").innerHTML = [{ id: "tutti", nome: "Tutti" }].concat(temi).map(t => {
+    const n = t.id === "tutti" ? null : base.filter(a => passa(a, "tema") && a._temi.includes(t.id)).length;
+    if (n === 0 && filtri.tema !== t.id) return "";
+    return `<button type="button" class="chip" data-chiave="tema" data-valore="${esc(t.id)}" aria-pressed="${filtri.tema === t.id}">` +
+      `${esc(t.nome)}${n === null ? "" : ` <span class="conta num">${n}</span>`}</button>`;
+  }).join("");
+
+  segmenti("tabAmbito", "ambito", [
     { id: "tutte", nome: "Tutte" },
     { id: "ita", nome: "Italiane", test: a => a.ambito === "ita" },
-    { id: "int", nome: "Internazionali", test: a => a.ambito === "int" },
+    { id: "int", nome: "Estere", test: a => a.ambito === "int" },
   ]);
-  bottoni("tabTipo", "tipo", [
+  segmenti("tabTipo", "tipo", [
     { id: "tutti", nome: "Tutto" },
     { id: "analisi", nome: "Analisi", test: a => a.tipo === "analisi" },
     { id: "notizie", nome: "Notizie", test: a => a.tipo === "notizie" },
   ]);
-  bottoni("tabVista", "vista", [
-    { id: "tutti", nome: "Tutti", conta: false },
+  segmenti("tabVista", "vista", [
+    { id: "tutti", nome: "Tutti" },
     { id: "nonletti", nome: "Da leggere", test: a => !letti.has(a.id) },
     { id: "salvati", nome: "Salvati", test: a => !!salvati[a.id] },
   ]);
-  bottoni("barraTemi", "tema",
-    [{ id: "tutti", nome: "Tutti i temi" }].concat(
-      temi.map(t => ({ id: t.id, nome: t.nome, test: a => a._temi.includes(t.id), nascondiSeVuoto: true }))),
-    "tema");
 
-  const attivi = Object.entries(filtri).some(([k, v]) =>
-    v && v !== { ambito: "tutte", tipo: "tutti", vista: "tutti", tema: "tutti", fonte: "", q: "" }[k]);
-  $("btnAzzera").hidden = !attivi;
-  // su schermi stretti la barra dei temi scorre: porta in vista il tema scelto
+  const n = filtriNascosti();
+  $("contaFiltri").hidden = !n;
+  $("contaFiltri").textContent = n;
+  $("btnFiltri").setAttribute("aria-label", n ? `Filtri, ${n} attivi` : "Filtri");
+  const ns = Object.keys(salvati).length;
+  $("contaSalvati").hidden = !ns;
+  $("contaSalvati").textContent = ns;
+
+  $("btnAzzera").hidden = !Object.entries(filtri).some(([k, v]) => v !== PREDEFINITI[k]);
+
+  // barra in basso: sezione corrente
+  const sezione = filtri.vista === "salvati" ? "salvati" : "home";
+  document.querySelectorAll(".navbar [data-nav]").forEach(b => {
+    if (b.dataset.nav === sezione) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+
+  // porta in vista il tema scelto nella barra scorrevole
   const barra = $("barraTemi"), scelto = barra.querySelector('[aria-pressed="true"]');
   if (scelto && barra.scrollWidth > barra.clientWidth) {
     const sx = scelto.offsetLeft - barra.offsetLeft;
-    if (sx < barra.scrollLeft || sx + scelto.offsetWidth > barra.scrollLeft + barra.clientWidth) barra.scrollLeft = sx - 16;
+    if (sx < barra.scrollLeft || sx + scelto.offsetWidth > barra.scrollLeft + barra.clientWidth) barra.scrollLeft = sx - 12;
   }
 }
 
 function disegnaFonti() {
   const visibili = fonti.filter(f => filtri.ambito === "tutte" || f.ambito === filtri.ambito);
   const ok = fonti.filter(f => statoFonti[f.nome]?.ok !== false).length;
-  $("contaFonti").textContent = `(${ok} attive su ${fonti.length}${filtri.fonte ? " · filtro: " + filtri.fonte : ""})`;
+  $("contaFonti").textContent = `· ${ok} attive su ${fonti.length}`;
   $("elencoFonti").innerHTML = visibili.map(f => {
     const st = statoFonti[f.nome] || {};
     const ko = st.ok === false;
     const titolo = ko ? `Non raggiungibile all'ultimo aggiornamento: ${st.errore || "errore"}`
-      : `${f.tipo === "notizie" ? "Notizie" : "Analisi"} · ${f.lingua.toUpperCase()} · mostra solo questa fonte`;
-    return `<button type="button" class="fonte${ko ? " ko" : ""}" data-fonte="${esc(f.nome)}" aria-pressed="${filtri.fonte === f.nome}" title="${esc(titolo)}" style="color:${f.colore}">` +
-      `<span class="pallino" style="background:${f.colore}" aria-hidden="true"></span>${esc(f.nome)}` +
-      `${st.articoli ? ` <span class="conta">${st.articoli}</span>` : ""}</button>`;
+      : `${f.tipo === "notizie" ? "Notizie" : "Analisi"} · ${f.lingua.toUpperCase()}`;
+    return `<button type="button" class="fonte${ko ? " ko" : ""}" data-fonte="${esc(f.nome)}" aria-pressed="${filtri.fonte === f.nome}" title="${esc(titolo)}" style="--h:${f.h}">` +
+      `<span class="pallino" aria-hidden="true"></span>${esc(f.nome)}` +
+      `${st.articoli ? ` <span class="conta num">${st.articoli}</span>` : ""}</button>`;
   }).join("");
-}
-
-function etichette(a) {
-  const e = [];
-  if (a.lingua === "it") e.push('<span class="etichetta ita mono" title="Fonte italiana">ITA</span>');
-  else if (a.tradotto) e.push(`<span class="etichetta trad mono" title="Titolo tradotto automaticamente dall'originale">TRAD</span>`);
-  else e.push(`<span class="etichetta en mono" title="Testo in lingua originale">${esc(a.lingua.toUpperCase())}</span>`);
-  if (a.tipo === "notizie") e.push('<span class="etichetta notizie mono">notizia</span>');
-  if (ultimaVisita && Date.parse(a.data) > ultimaVisita && !letti.has(a.id)) e.push('<span class="etichetta nuovo mono" title="Pubblicato dopo la tua ultima visita">NUOVO</span>');
-  return e.join("");
 }
 
 function htmlArticolo(a) {
   const apri = aperto === a.id;
   const link = linkSicuro(a.link);
-  const colore = fonti.find(f => f.nome === a.fonte)?.colore || coloreFonte(a.fonte);
   const idCorpo = "corpo-" + a.id;
+  const nuovo = ultimaVisita && Date.parse(a.data) > ultimaVisita && !letti.has(a.id);
+  const salvato = !!salvati[a.id], letto = letti.has(a.id);
+  const destra = [
+    a.tipo === "analisi" ? '<span class="tag-analisi">Analisi</span>' : "",
+    a.tradotto ? `<span title="Tradotto automaticamente">${ico("globo")}<span class="sr-only">tradotto</span></span>` : "",
+    salvato ? `<span title="Salvato">${ico("stella", ' class="salvato-ico"')}<span class="sr-only">salvato</span></span>` : "",
+    nuovo ? '<span class="nuovo" title="Nuovo dall\'ultima visita"></span><span class="sr-only">nuovo</span>' : "",
+  ].join("");
+
   const corpo = !apri ? "" : `
       <div class="corpo" id="${idCorpo}">
-        ${a.titoloOriginale ? `<p class="originale" lang="${esc(a.lingua)}">Titolo originale: ${esc(a.titoloOriginale)}</p>` : ""}
         <p class="desc">${esc(a.desc || "Anteprima non disponibile.")}</p>
-        ${a.descOriginale ? `<details class="originale"><summary>Anteprima originale</summary><p lang="${esc(a.lingua)}">${esc(a.descOriginale)}</p></details>` : ""}
+        ${a.titoloOriginale || a.descOriginale ? `
+        <details class="originale"><summary>Testo originale</summary>
+          <p lang="${esc(a.lingua)}">${esc(a.titoloOriginale || "")}${a.descOriginale ? "<br><br>" + esc(a.descOriginale) : ""}</p>
+        </details>` : ""}
         <div class="azioni">
-          ${link ? `<a class="azione principale" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-leggi="${a.id}">Leggi su ${esc(a.fonte)} <span aria-hidden="true">↗</span></a>` : ""}
-          <button type="button" class="azione" data-salva="${a.id}" aria-pressed="${!!salvati[a.id]}">${salvati[a.id] ? "★ Salvato" : "☆ Salva"}</button>
-          ${link ? `<button type="button" class="azione" data-condividi="${a.id}">Condividi</button>` : ""}
-          <button type="button" class="azione" data-letto="${a.id}">${letti.has(a.id) ? "Segna da leggere" : "Segna come letto"}</button>
+          ${link ? `<a class="btn-leggi" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-leggi="${a.id}" aria-label="Leggi l'articolo completo su ${esc(a.fonte)}">Leggi l'articolo ${ico("esterno")}</a>` : ""}
+          <button type="button" class="azione" data-salva="${a.id}" aria-pressed="${salvato}" aria-label="${salvato ? "Togli dai salvati" : "Salva"}" title="${salvato ? "Togli dai salvati" : "Salva"}">${ico("stella")}</button>
+          ${link ? `<button type="button" class="azione" data-condividi="${a.id}" aria-label="Condividi" title="Condividi">${ico("condividi")}</button>` : ""}
+          <button type="button" class="azione" data-letto="${a.id}" aria-pressed="${letto}" aria-label="${letto ? "Segna da leggere" : "Segna come letto"}" title="${letto ? "Segna da leggere" : "Segna come letto"}">${ico("letto")}</button>
         </div>
       </div>`;
   return `
-    <article class="articolo${apri ? " aperto" : ""}${letti.has(a.id) ? " letto" : ""}" style="--colore:${colore}" data-id="${a.id}">
-      <div class="meta mono">
+    <article class="articolo${apri ? " aperto" : ""}${letto ? " letto" : ""}" style="--h:${tonoFonte(a.fonte)}" data-id="${a.id}">
+      <div class="meta">
+        <span class="pallino" aria-hidden="true"></span>
         <span class="fonte-nome">${esc(a.fonte)}</span>
-        ${etichette(a)}
-        ${a.data ? `<time datetime="${esc(a.data)}" title="${esc(dataEstesa(a.data))}">${tempoFa(a.data)}</time>` : ""}
+        ${a.data ? `<span class="sep" aria-hidden="true">·</span><time class="num" datetime="${esc(a.data)}" title="${esc(dataEstesa(a.data))}">${orario(a.data)}</time>` : ""}
+        <span class="destra">${destra}</span>
       </div>
       <h2 class="titolo-h"><button type="button" class="titolo-art" data-apri="${a.id}" aria-expanded="${apri}" aria-controls="${idCorpo}">${esc(a.titolo)}</button></h2>
+      ${!apri && a.desc ? `<p class="anteprima">${esc(a.desc)}</p>` : ""}
       ${corpo}
     </article>`;
 }
@@ -231,26 +276,33 @@ function htmlArticolo(a) {
 function disegnaArticoli() {
   const lista = insieme().filter(a => passa(a));
   const parti = [lista.length + (lista.length === 1 ? " articolo" : " articoli")];
-  if (filtri.ambito !== "tutte") parti.push(filtri.ambito === "ita" ? "fonti italiane" : "fonti internazionali");
-  if (filtri.tipo !== "tutti") parti.push(filtri.tipo);
   if (filtri.vista === "salvati") parti.push("salvati");
   if (filtri.vista === "nonletti") parti.push("da leggere");
+  if (filtri.ambito !== "tutte") parti.push(filtri.ambito === "ita" ? "fonti italiane" : "fonti estere");
+  if (filtri.tipo !== "tutti") parti.push(filtri.tipo);
   if (filtri.tema !== "tutti") parti.push(temi.find(t => t.id === filtri.tema)?.nome || filtri.tema);
   if (filtri.fonte) parti.push(filtri.fonte);
   if (filtri.q) parti.push(`“${filtri.q}”`);
   $("contatore").textContent = parti.join(" · ");
 
   if (!lista.length) {
-    $("elenco").innerHTML = `<p class="vuoto">${filtri.vista === "salvati"
-      ? "Non hai ancora salvato articoli. Apri un articolo e premi ☆ Salva."
+    $("elenco").innerHTML = `<p class="vuoto">${filtri.vista === "salvati" && !filtri.q
+      ? "Non hai ancora salvato articoli.<br>Apri un articolo e tocca la stella."
       : "Nessun articolo corrisponde ai filtri scelti."}</p>`;
     $("btnAltri").hidden = true;
     return;
   }
-  $("elenco").innerHTML = lista.slice(0, mostrati).map(htmlArticolo).join("");
+  let giorno = null;
+  const html = [];
+  for (const a of lista.slice(0, mostrati)) {
+    const g = etichettaGiorno(a.data);
+    if (g !== giorno) { html.push(`<h2 class="giorno">${esc(g)}</h2>`); giorno = g; }
+    html.push(htmlArticolo(a));
+  }
+  $("elenco").innerHTML = html.join("");
   const resto = lista.length - mostrati;
   $("btnAltri").hidden = resto <= 0;
-  $("btnAltri").textContent = `Mostra altri ${Math.min(resto, PER_PAGINA)} (ne restano ${resto})`;
+  $("btnAltri").textContent = `Mostra altri ${Math.min(resto, PER_PAGINA)} · ne restano ${resto}`;
 }
 
 function disegnaTutto() {
@@ -264,8 +316,7 @@ const trova = id => articoli.find(a => a.id === id) || salvati[id];
 
 function segnaLetto(id, letto = true) {
   if (letto) letti.add(id); else letti.delete(id);
-  // tiene solo gli ultimi 4000 identificativi
-  const elenco = [...letti].slice(-4000);
+  const elenco = [...letti].slice(-4000);   // tiene solo gli ultimi 4000
   letti = new Set(elenco);
   memoria.scrivi("letti", elenco);
 }
@@ -288,21 +339,28 @@ $("elenco").addEventListener("click", async e => {
     aperto = aperto === id ? null : id;
     if (precedente && precedente !== id) ridisegnaArticolo(precedente);
     ridisegnaArticolo(id);
-    document.querySelector(`[data-apri="${CSS.escape(id)}"]`)?.focus();
+    const scheda = document.querySelector(`.articolo[data-id="${CSS.escape(id)}"]`);
+    scheda?.querySelector(".titolo-art")?.focus({ preventScroll: true });
+    // se la scheda aperta finisce sotto la testata, la riporta in vista
+    if (scheda && aperto) {
+      const r = scheda.getBoundingClientRect(), alto = $("testata").getBoundingClientRect().bottom;
+      if (r.top < alto) window.scrollBy({ top: r.top - alto - 8, behavior: "smooth" });
+    }
   } else if (b.dataset.leggi) {
     segnaLetto(b.dataset.leggi);
-    setTimeout(() => { ridisegnaArticolo(b.dataset.leggi); disegnaFiltri(); }, 50);
+    setTimeout(() => { ridisegnaArticolo(b.dataset.leggi); disegnaFiltri(); }, 60);
   } else if (b.dataset.salva) {
     const id = b.dataset.salva;
     if (salvati[id]) delete salvati[id];
     else { const { _temi, _cerca, ...a } = trova(id); salvati[id] = a; }
     memoria.scrivi("salvati", salvati);
-    notifica(salvati[id] ? "Articolo salvato" : "Articolo tolto dai salvati");
+    notifica(salvati[id] ? "Salvato" : "Tolto dai salvati");
     ridisegnaArticolo(id);
     disegnaFiltri();
   } else if (b.dataset.letto) {
     const id = b.dataset.letto;
     segnaLetto(id, !letti.has(id));
+    notifica(letti.has(id) ? "Segnato come letto" : "Segnato da leggere");
     ridisegnaArticolo(id);
     disegnaFiltri();
   } else if (b.dataset.condividi) {
@@ -310,50 +368,110 @@ $("elenco").addEventListener("click", async e => {
     const dati = { title: a.titolo, text: `${a.titolo} (${a.fonte})`, url: a.link };
     try {
       if (navigator.share) await navigator.share(dati);
-      else { await navigator.clipboard.writeText(`${dati.text}\n${a.link}`); notifica("Link copiato negli appunti"); }
+      else { await navigator.clipboard.writeText(`${dati.text}\n${a.link}`); notifica("Link copiato"); }
     } catch (err) {
       if (err?.name !== "AbortError") notifica("Condivisione non riuscita");
     }
   }
 });
 
+// chip dei temi, segmenti e fonti del pannello
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-chiave]");
-  if (b) return imposta(b.dataset.chiave, b.dataset.valore);
+  if (b) return imposta(b.dataset.chiave, b.dataset.valore, { scorri: !b.closest("dialog") });
   const f = e.target.closest("[data-fonte]");
-  if (f) imposta("fonte", filtri.fonte === f.dataset.fonte ? "" : f.dataset.fonte);
+  if (f) imposta("fonte", filtri.fonte === f.dataset.fonte ? "" : f.dataset.fonte, { scorri: false });
 });
 
+// ── ricerca ──────────────────────────────────────────────────────────────
+function mostraCerca(si, fuoco = true) {
+  $("rigaCerca").hidden = !si;
+  $("btnCerca").setAttribute("aria-expanded", si);
+  aggiornaAltezza();
+  if (si && fuoco) { mostraTestata(); $("cerca").focus(); }
+  if (!si && filtri.q) { $("cerca").value = ""; imposta("q", ""); }
+}
+$("btnCerca").addEventListener("click", () => mostraCerca($("rigaCerca").hidden));
 let attesaCerca;
 $("cerca").addEventListener("input", e => {
   clearTimeout(attesaCerca);
   attesaCerca = setTimeout(() => imposta("q", e.target.value.trim()), 180);
 });
-$("btnAzzera").addEventListener("click", () => {
-  Object.assign(filtri, { ambito: "tutte", tipo: "tutti", vista: "tutti", tema: "tutti", fonte: "", q: "" });
-  $("cerca").value = "";
-  imposta("q", "");
+$("cerca").addEventListener("keydown", e => {
+  if (e.key === "Enter") e.target.blur();
+  if (e.key === "Escape") mostraCerca(false);
 });
+
+function azzera() {
+  Object.assign(filtri, PREDEFINITI);
+  $("cerca").value = "";
+  imposta("q", "", { scorri: !pannello.open });
+}
+$("btnAzzera").addEventListener("click", azzera);
+$("btnAzzeraPannello").addEventListener("click", azzera);
 $("btnAltri").addEventListener("click", () => {
-  const primoNuovo = mostrati;
+  const primo = mostrati;
   mostrati += PER_PAGINA;
   disegnaArticoli();
-  document.querySelectorAll(".titolo-art")[primoNuovo]?.focus();
+  document.querySelectorAll(".titolo-art")[primo]?.focus({ preventScroll: true });
 });
 $("btnAggiorna").addEventListener("click", () => carica(true));
 window.addEventListener("hashchange", () => { leggiURL(); disegnaTutto(); });
 
+// ── pannello filtri ──────────────────────────────────────────────────────
+const pannello = $("pannello");
+function apriPannello(sezione) {
+  $("titoloPannello").textContent = sezione === "fonti" ? "Fonti e filtri" : "Filtri";
+  pannello.showModal();
+  const corpo = pannello.querySelector(".pannello-corpo");
+  corpo.scrollTop = sezione === "fonti" ? $("sezioneFonti").offsetTop - corpo.offsetTop : 0;
+}
+$("btnFiltri").addEventListener("click", () => apriPannello("filtri"));
+$("btnChiudi").addEventListener("click", () => pannello.close());
+$("btnMostra").addEventListener("click", () => { pannello.close(); window.scrollTo({ top: 0 }); });
+pannello.addEventListener("click", e => { if (e.target === pannello) pannello.close(); });  // tocco sullo sfondo
+
+// ── barra in basso ───────────────────────────────────────────────────────
+document.querySelector(".navbar").addEventListener("click", e => {
+  const b = e.target.closest("[data-nav]");
+  if (!b) return;
+  const n = b.dataset.nav;
+  if (n === "home") {
+    if (filtri.vista === "salvati") imposta("vista", "tutti");
+    else { mostraTestata(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  } else if (n === "salvati") imposta("vista", filtri.vista === "salvati" ? "tutti" : "salvati");
+  else if (n === "cerca") mostraCerca(true);
+  else if (n === "fonti") apriPannello("fonti");
+});
+
+// ── testata che si nasconde scorrendo in giù (solo telefono) ─────────────
+const stretto = matchMedia("(max-width: 759px)");
+let ultimaY = window.scrollY;
+function aggiornaAltezza() {
+  const t = $("testata");
+  document.documentElement.style.setProperty("--alto-testata",
+    (t.classList.contains("nascosta") ? 0 : t.offsetHeight) + "px");
+}
+function mostraTestata() { $("testata").classList.remove("nascosta"); aggiornaAltezza(); }
+window.addEventListener("scroll", () => {
+  const y = window.scrollY, t = $("testata");
+  if (!stretto.matches || document.activeElement === $("cerca")) { ultimaY = y; return; }
+  if (y > ultimaY + 6 && y > t.offsetHeight) { t.classList.add("nascosta"); aggiornaAltezza(); }
+  else if (y < ultimaY - 6 || y < 10) mostraTestata();
+  ultimaY = y;
+}, { passive: true });
+new ResizeObserver(aggiornaAltezza).observe($("testata"));
+
 // ── caricamento ──────────────────────────────────────────────────────────
 function applicaDati(config, dati) {
   temi = (config.temi || []).map(t => ({ id: t.id, nome: t.nome, re: regexTema(t.parole) }));
-  fonti = (config.fonti || []).filter(f => f.attiva !== false)
-    .map(f => ({ ...f, colore: f.colore || coloreFonte(f.nome) }));
+  fonti = (config.fonti || []).filter(f => f.attiva !== false).map(f => ({ ...f, h: tonalita(f.nome) }));
   statoFonti = Object.fromEntries((dati.fonti || []).map(s => [s.nome, s]));
   aggiornato = dati.aggiornato;
   articoli = (dati.articoli || []).filter(a => a.id && a.titolo).map(preparaArticolo);
 
   $("ultimoAgg").textContent = aggiornato ? dataEstesa(aggiornato) : "—";
-  $("sottotitolo").textContent = `${fonti.length} fonti · aggiornato ${aggiornato ? tempoFa(aggiornato) : "—"} · titoli tradotti in italiano`;
+  $("sottotitolo").textContent = `${fonti.length} fonti · aggiornato ${aggiornato ? tempoFa(aggiornato) : "—"}`;
   const ko = fonti.filter(f => statoFonti[f.nome]?.ok === false).map(f => f.nome);
   const vecchio = aggiornato && Date.now() - Date.parse(aggiornato) > 6 * 3600 * 1000;
   const avvisi = [];
@@ -363,6 +481,7 @@ function applicaDati(config, dati) {
   $("avviso").hidden = !avvisi.length;
   $("caricamento").hidden = true;
   disegnaTutto();
+  aggiornaAltezza();
 }
 
 async function scarica(url) {
@@ -374,6 +493,7 @@ async function scarica(url) {
 async function carica(manuale = false) {
   const btn = $("btnAggiorna"), punto = $("statoPunto");
   btn.disabled = true;
+  btn.classList.add("gira");
   punto.className = "stato-punto caricamento";
   try {
     const [config, dati] = await Promise.all([scarica(CONFIG), scarica(DATI)]);
@@ -387,12 +507,13 @@ async function carica(manuale = false) {
     punto.className = "stato-punto errore";
     if (!articoli.length) {
       $("caricamento").hidden = true;
-      $("elenco").innerHTML = '<p class="vuoto">Impossibile caricare gli articoli. Controlla la connessione e premi Aggiorna.</p>';
+      $("elenco").innerHTML = '<p class="vuoto">Impossibile caricare gli articoli.<br>Controlla la connessione e tocca Aggiorna.</p>';
     } else if (manuale) {
       notifica("Sei offline: mostro gli ultimi articoli scaricati");
     }
   } finally {
     btn.disabled = false;
+    btn.classList.remove("gira");
   }
 }
 

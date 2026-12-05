@@ -6,8 +6,9 @@
 <title>Osservatorio Geopolitico · analisi e notizie internazionali in italiano</title>
 <meta name="description" content="Rassegna aggiornata ogni ora di analisi geopolitiche e notizie internazionali da 45 testate, centri studi e think tank italiani e internazionali, con titoli tradotti in italiano.">
 <link rel="canonical" href="https://progectrl.github.io/Osservatorio-internazionale/">
-<meta name="theme-color" content="#0F1520">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F1520" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
 
 <!-- Anteprima quando il link viene condiviso -->
 <meta property="og:type" content="website">
@@ -16,13 +17,13 @@
 <meta property="og:title" content="Osservatorio Geopolitico">
 <meta property="og:description" content="Analisi geopolitiche e notizie internazionali da 45 fonti, aggiornate ogni ora e tradotte in italiano.">
 <meta property="og:url" content="https://progectrl.github.io/Osservatorio-internazionale/">
-<meta property="og:image" content="https://progectrl.github.io/Osservatorio-internazionale/icon-512.png">
+<meta property="og:image" content="https://progectrl.github.io/Osservatorio-internazionale/icon-maskable-512.png">
 <meta name="twitter:card" content="summary">
 
 <!-- App installabile -->
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35,66 +36,112 @@
 </script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cerca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-aggiorna" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-filtri" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></symbol>
+  <symbol id="i-stella" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/></symbol>
+  <symbol id="i-fonti" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M8.5 9h7M8.5 12h7M8.5 15h4"/></symbol>
+  <symbol id="i-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.6 2.5 13.4 0 16M12 4c-2.5 2.6-2.5 13.4 0 16"/></symbol>
+  <symbol id="i-esterno" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></symbol>
+  <symbol id="i-condividi" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7"/></symbol>
+  <symbol id="i-letto" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-chiudi" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
 <a class="salta" href="#elenco">Vai agli articoli</a>
 
 <header id="testata">
   <div class="riga-titolo">
     <div class="titolo-sx">
-      <span class="stato-punto caricamento" id="statoPunto" aria-hidden="true"></span>
-      <div>
-        <h1 class="serif">Osservatorio Geopolitico</h1>
-        <p class="sottotitolo mono" id="sottotitolo">Fonti italiane e internazionali · titoli tradotti in italiano</p>
-      </div>
+      <h1 class="serif">Osservatorio Geopolitico</h1>
+      <p class="sottotitolo"><span class="stato-punto caricamento" id="statoPunto" aria-hidden="true"></span><span id="sottotitolo">Caricamento…</span></p>
     </div>
-    <button type="button" id="btnAggiorna" class="btn-piccolo mono" title="Scarica gli ultimi articoli">
-      <span aria-hidden="true">⟳</span> Aggiorna
-    </button>
+    <div class="azioni-testata">
+      <button type="button" id="btnCerca" class="icona" aria-label="Cerca" aria-expanded="false" aria-controls="rigaCerca"><svg aria-hidden="true"><use href="#i-cerca"/></svg></button>
+      <button type="button" id="btnAggiorna" class="icona" aria-label="Aggiorna gli articoli"><svg aria-hidden="true"><use href="#i-aggiorna"/></svg></button>
+    </div>
   </div>
 
-  <nav class="barra" aria-label="Provenienza delle fonti">
-    <div class="gruppo-tab" id="tabAmbito" role="group" aria-label="Provenienza"></div>
-    <div class="gruppo-tab" id="tabTipo" role="group" aria-label="Tipo di contenuto"></div>
-    <div class="gruppo-tab" id="tabVista" role="group" aria-label="Vista"></div>
-  </nav>
-
-  <div class="temi" id="barraTemi" role="group" aria-label="Temi"></div>
-
-  <div class="riga-cerca">
+  <div class="riga-cerca" id="rigaCerca" hidden>
     <label for="cerca" class="sr-only">Cerca negli articoli</label>
-    <input type="search" id="cerca" class="mono" placeholder="Cerca per parola chiave…" autocomplete="off" enterkeyhint="search">
-    <button type="button" id="btnAzzera" class="btn-piccolo mono" hidden>Azzera filtri</button>
+    <svg class="lente" aria-hidden="true"><use href="#i-cerca"/></svg>
+    <input type="search" id="cerca" placeholder="Cerca un paese, un tema, una persona…" autocomplete="off" enterkeyhint="search">
   </div>
 
-  <details class="fonti" id="pannelloFonti">
-    <summary class="mono">Fonti <span id="contaFonti"></span></summary>
-    <div class="elenco-fonti" id="elencoFonti"></div>
-  </details>
+  <div class="riga-chip">
+    <button type="button" id="btnFiltri" class="chip chip-filtri" aria-haspopup="dialog">
+      <svg aria-hidden="true"><use href="#i-filtri"/></svg>Filtri<span class="pallino-conta" id="contaFiltri" hidden></span>
+    </button>
+    <div class="temi" id="barraTemi" role="group" aria-label="Temi"></div>
+  </div>
 </header>
 
 <main id="contenuto">
-  <div id="avviso" class="avviso mono" role="status" hidden></div>
-  <p class="contatore mono" id="contatore" aria-live="polite"></p>
+  <div class="riepilogo">
+    <p class="contatore" id="contatore" aria-live="polite"></p>
+    <button type="button" id="btnAzzera" class="link-btn" hidden>Azzera filtri</button>
+  </div>
+  <div id="avviso" class="avviso" role="status" hidden></div>
   <div id="caricamento" class="caricamento">
     <span class="spinner" aria-hidden="true"></span>
-    <p class="mono">Caricamento articoli…</p>
+    <p>Caricamento articoli…</p>
   </div>
   <div id="elenco" tabindex="-1"></div>
-  <button type="button" id="btnAltri" class="btn-altri mono" hidden>Mostra altri articoli</button>
+  <button type="button" id="btnAltri" class="btn-altri" hidden>Mostra altri articoli</button>
 
   <noscript>
     <p class="vuoto">Per leggere la rassegna serve JavaScript attivo. Le fonti sono elencate nel file
     <a href="fonti.json">fonti.json</a>.</p>
   </noscript>
 
-  <footer class="piede mono">
+  <footer class="piede">
     <p>Gli articoli vengono raccolti ogni ora dai feed RSS di testate, centri studi e think tank. Le anteprime sono brevi estratti: per il testo completo apri sempre l'originale.</p>
-    <p>I titoli e le anteprime in lingua straniera sono tradotti automaticamente: il testo originale resta visibile aprendo l'articolo. Verifica sempre le fonti primarie.</p>
+    <p>Titoli e anteprime in lingua straniera sono tradotti automaticamente e segnati con l'icona del globo: il testo originale resta visibile aprendo l'articolo. Verifica sempre le fonti primarie.</p>
     <p>Il sito non usa cookie, pubblicità né servizi di terze parti. Gli articoli salvati e letti restano solo nel tuo browser.</p>
     <p>Ultimo aggiornamento delle fonti: <span id="ultimoAgg">—</span> · <a href="https://github.com/ProgectRL/Osservatorio-internazionale">codice sorgente</a></p>
   </footer>
 </main>
 
-<div id="notifica" class="notifica mono" role="status" aria-live="polite" hidden></div>
+<nav class="navbar" aria-label="Sezioni">
+  <button type="button" data-nav="home"><svg aria-hidden="true"><use href="#i-home"/></svg><span>Rassegna</span></button>
+  <button type="button" data-nav="cerca"><svg aria-hidden="true"><use href="#i-cerca"/></svg><span>Cerca</span></button>
+  <button type="button" data-nav="salvati"><svg aria-hidden="true"><use href="#i-stella"/></svg><span>Salvati</span><span class="pallino-conta" id="contaSalvati" hidden></span></button>
+  <button type="button" data-nav="fonti"><svg aria-hidden="true"><use href="#i-fonti"/></svg><span>Fonti</span></button>
+</nav>
+
+<dialog id="pannello" aria-labelledby="titoloPannello">
+  <div class="pannello-testa">
+    <h2 id="titoloPannello">Filtri</h2>
+    <button type="button" class="icona" id="btnChiudi" aria-label="Chiudi"><svg aria-hidden="true"><use href="#i-chiudi"/></svg></button>
+  </div>
+  <div class="pannello-corpo">
+    <section>
+      <h3>Provenienza</h3>
+      <div class="segmenti" id="tabAmbito" role="group" aria-label="Provenienza"></div>
+    </section>
+    <section>
+      <h3>Tipo di contenuto</h3>
+      <div class="segmenti" id="tabTipo" role="group" aria-label="Tipo di contenuto"></div>
+    </section>
+    <section>
+      <h3>Mostra</h3>
+      <div class="segmenti" id="tabVista" role="group" aria-label="Quali articoli mostrare"></div>
+    </section>
+    <section id="sezioneFonti">
+      <h3>Fonti <span class="conta" id="contaFonti"></span></h3>
+      <p class="nota">Tocca una fonte per vedere solo i suoi articoli.</p>
+      <div class="elenco-fonti" id="elencoFonti"></div>
+    </section>
+  </div>
+  <div class="pannello-piede">
+    <button type="button" id="btnAzzeraPannello" class="link-btn">Azzera</button>
+    <button type="button" class="btn-primario" id="btnMostra">Mostra articoli</button>
+  </div>
+</dialog>
+
+<div id="notifica" class="notifica" role="status" aria-live="polite" hidden></div>
 
 <script src="app.js" defer></script>
 </body>
