@@ -1,65 +1,34 @@
-import feedparser, sys, urllib.request, socket, time
+import feedparser, sys, urllib.parse, urllib.request, socket, time
 socket.setdefaulttimeout(20)
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 OsservatorioGeopolitico/2.0"
-C = """ISPI|https://www.ispionline.it/it/feed https://www.ispionline.it/feed/ https://www.ispionline.it/it/rss.xml https://www.ispionline.it/en/feed
-Affari Int.|https://www.affarinternazionali.it/feed/
-Limes|https://www.limesonline.com/feed https://www.limesonline.com/rss https://www.limesonline.com/feed/rss https://www.limesonline.com/rss.xml https://www.limesonline.com/rubriche/rss
-Caffè Geopolitico|https://ilcaffegeopolitico.net/feed
-Notizie Geopolitiche|https://www.notiziegeopolitiche.net/feed/
-Geopolitica.info|https://geopolitica.info/feed/
-Internazionale|https://www.internazionale.it/sitemaps/rss.xml
-Atlante Guerre|https://www.atlanteguerre.it/feed/ https://www.atlanteguerre.it/feed/rss/
-Formiche|https://formiche.net/feed/
-Analisi Difesa|https://www.analisidifesa.it/feed/
-Pagine Esteri|https://pagineesteri.it/feed/
-InsideOver|https://it.insideover.com/feed https://it.insideover.com/feed/
-Il Post Mondo|https://www.ilpost.it/mondo/feed/
-ANSA Mondo|https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml
-Balcani Caucaso|https://www.balcanicaucaso.org/rss https://www.balcanicaucaso.org/feed/rss/it
-East Journal|https://www.eastjournal.net/feed
-Eastwest|https://eastwest.eu/it/feed/ https://eastwest.eu/feed/
-Domino|https://www.dominoproject.it/feed/
-CeSI|https://www.cesi-italia.org/feed https://www.cesi-italia.org/rss
-Treccani Atlante|https://www.treccani.it/magazine/atlante/geopolitica/rss
-Difesa Online|https://www.difesaonline.it/rss.xml https://www.difesaonline.it/feed
-Startmag|https://www.startmag.it/feed/
-Rivista Italiana Difesa|https://www.rid.it/feed
-CSIS|https://www.csis.org/analysis/feed https://www.csis.org/rss.xml https://www.csis.org/analysis/rss.xml
-Crisis Group|https://www.crisisgroup.org/rss.xml
-Brookings|https://www.brookings.edu/feed/ https://www.brookings.edu/topic/international-affairs/feed/
-RAND|https://www.rand.org/blog.xml https://www.rand.org/pubs.xml https://www.rand.org/news.xml
-Carnegie|https://carnegieendowment.org/rss/solr/?lang=en https://carnegieendowment.org/rss https://carnegieendowment.org/rss.xml https://carnegieendowment.org/research/rss
-Chatham House|https://www.chathamhouse.org/rss https://www.chathamhouse.org/path/rss.xml https://www.chathamhouse.org/rss.xml
-War on the Rocks|https://warontherocks.com/feed/
-Foreign Policy|https://foreignpolicy.com/feed/
-Foreign Affairs|https://www.foreignaffairs.com/rss.xml
-The Diplomat|https://thediplomat.com/feed/
-ECFR|https://ecfr.eu/feed/
-Atlantic Council|https://www.atlanticcouncil.org/feed/
-SIPRI|https://www.sipri.org/rss/combined.xml https://www.sipri.org/rss.xml
-Stimson|https://www.stimson.org/feed/
-Responsible Statecraft|https://responsiblestatecraft.org/feed/
-CFR|https://www.cfr.org/rss.xml https://feeds.cfr.org/publication/all
-ISW|https://www.understandingwar.org/rss.xml https://understandingwar.org/feed/
-Lawfare|https://www.lawfaremedia.org/feeds/articles
-Al Jazeera|https://www.aljazeera.com/xml/rss/all.xml
-BBC World|https://feeds.bbci.co.uk/news/world/rss.xml
-Guardian World|https://www.theguardian.com/world/rss
-DW World|https://rss.dw.com/rdf/rss-en-world https://rss.dw.com/xml/rss-en-world
-France 24|https://www.france24.com/en/rss
-Kyiv Independent|https://kyivindependent.com/rss/
-Meduza|https://meduza.io/rss/en/all
-Middle East Eye|https://www.middleeasteye.net/rss
-Defense News|https://www.defensenews.com/arc/outboundfeeds/rss/
-Bruegel|https://www.bruegel.org/rss.xml
-IISS|https://www.iiss.org/rss
-GMF|https://www.gmfus.org/rss.xml
-Hudson|https://www.hudson.org/rss.xml
-Lowy Interpreter|https://www.lowyinstitute.org/the-interpreter/rss.xml
-Africa Report|https://www.theafricareport.com/feed/
-ISS Africa|https://issafrica.org/rss
-RUSI|https://www.rusi.org/rss.xml
-Asia Times|https://asiatimes.com/feed/
+C = """Affari Int.|https://www.affarinternazionali.it/feed/ https://www.affarinternazionali.it/rss https://www.affarinternazionali.it/feed/?post_type=post https://www.affarinternazionali.it/category/analisi/feed/
+Atlante Guerre|https://www.atlanteguerre.it/feed/atom/ https://www.atlanteguerre.it/?feed=rss2 https://www.atlanteguerre.it/category/news/feed/
+CSIS|https://www.csis.org/analysis/rss https://www.csis.org/rss/analysis https://www.csis.org/analysis.xml https://www.csis.org/feeds/analysis
+Brookings|https://www.brookings.edu/feeds/rss/ https://www.brookings.edu/rss https://www.brookings.edu/articles/feed/
+Carnegie|https://carnegieendowment.org/rss/solr/?fa=all https://carnegieendowment.org/rss/solr/?lang=en&fa=all https://carnegieendowment.org/feeds/research https://carnegieendowment.org/russia-eurasia/politika/rss
+Kyiv Independent|https://kyivindependent.com/news-archive/rss/ https://kyivindependent.com/feed/ https://kyivindependent.com/rss
+Middle East Eye|https://www.middleeasteye.net/rss.xml https://www.middleeasteye.net/rss/all
+ISS Africa|https://issafrica.org/iss-today/rss https://issafrica.org/rss/iss-today https://issafrica.org/rss.xml
+RUSI|https://www.rusi.org/rss/latest https://www.rusi.org/explore-our-research/rss.xml
+Balcani Caucaso|https://www.balcanicaucaso.org/feed/ https://www.balcanicaucaso.org/rss/aree https://www.balcanicaucaso.org/rss/ita
+CeSI|https://www.cesi-italia.org/it/feed https://www.cesi-italia.org/en/feed
+Le Grand Continent IT|https://legrandcontinent.eu/it/feed/
+Le Grand Continent FR|https://legrandcontinent.eu/fr/feed/
+Domani Esteri|https://www.editorialedomani.it/rss/politica/mondo https://www.editorialedomani.it/rss
+Rai News Mondo|https://www.rainews.it/rss/esteri https://www.rainews.it/rss/mondo
+Avvenire Mondo|https://www.avvenire.it/rss/mondo
+Osservatorio Diritti|https://www.osservatoriodiritti.it/feed/
+Euronews|https://www.euronews.com/rss?level=theme&name=news https://it.euronews.com/rss?level=theme&name=news
+Le Monde diplomatique|https://www.monde-diplomatique.fr/recents.xml
+Nikkei Asia|https://asia.nikkei.com/rss/feed/nar
+ReliefWeb|https://reliefweb.int/updates/rss.xml?primary_country=0
+UN News|https://news.un.org/feed/subscribe/en/news/all/rss.xml https://news.un.org/feed/subscribe/it/news/all/rss.xml
+Carnegie Politika|https://carnegieendowment.org/politika/rss
+Euractiv|https://www.euractiv.com/feed/
+Politico Europe|https://www.politico.eu/feed/
+Arms Control Assoc|https://www.armscontrol.org/rss.xml
+Bellingcat|https://www.bellingcat.com/feed/
+Sole24 Mondo|https://www.ilsole24ore.com/rss/mondo.xml
 """
 for line in C.strip().splitlines():
     name, urls = line.split("|")
@@ -78,3 +47,10 @@ for line in C.strip().splitlines():
         except Exception as e:
             res.append(f"  ERR {u} {type(e).__name__}: {str(e)[:80]}")
     print(name); print("\n".join(res), flush=True)
+
+import json
+for u in ["https://www.ispionline.it/it/feed","https://www.chathamhouse.org/rss","https://www.understandingwar.org/rss.xml","https://it.insideover.com/feed","https://www.bruegel.org/rss.xml","https://www.iiss.org/rss","https://www.startmag.it/feed/"]:
+    try:
+        r=urllib.request.urlopen("https://api.rss2json.com/v1/api.json?rss_url="+urllib.parse.quote(u,safe=""),timeout=30)
+        d=json.load(r); print("rss2json",u,d.get("status"),len(d.get("items",[])),(d.get("items") or [{}])[0].get("pubDate"), d.get("message"))
+    except Exception as e: print("rss2json",u,"ERR",e)
