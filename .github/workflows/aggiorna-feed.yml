@@ -1,0 +1,55 @@
+name: Aggiorna feed
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # ogni ora, al minuto 17
+  workflow_dispatch:        # avvio manuale dalla scheda Actions
+  push:
+    branches: [main, aggiornamento-completo]
+    paths:
+      - fonti.json
+      - strumenti/raccogli_feed.py
+      - strumenti/requirements.txt
+      - .github/workflows/aggiorna-feed.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aggiorna-feed
+  cancel-in-progress: false
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: strumenti/requirements.txt
+
+      - name: Installa le dipendenze
+        run: pip install -r strumenti/requirements.txt
+
+      - name: Raccogli e traduci i feed
+        run: python strumenti/raccogli_feed.py
+
+      - name: Salva gli articoli
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/articoli.json
+          if git diff --cached --quiet; then
+            echo "Nessuna novità."
+            exit 0
+          fi
+          git commit -m "Aggiorna articoli $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep 5
+          done
+          exit 1
