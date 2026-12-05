@@ -16,10 +16,12 @@ import calendar
 import hashlib
 import html
 import json
+import os
 import re
 import socket
 import sys
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -39,7 +41,6 @@ GIORNI_STORICO = 10        # articoli più vecchi vengono scartati
 MAX_PER_FONTE = 25         # articoli tenuti per ciascuna fonte
 MAX_ARTICOLI = 1200        # tetto complessivo del file
 LUNGHEZZA_DESC = 420
-MAX_TRADUZIONI = 700       # tetto di traduzioni per esecuzione
 
 socket.setdefaulttimeout(TIMEOUT)
 
@@ -144,60 +145,114 @@ def normalizza(fonte: dict, voci) -> list[dict]:
 
 
 # ── traduzione ───────────────────────────────────────────────────────────
+#
+# Si usa l'endpoint pubblico di Google Translate, inviando molti testi in una
+# sola richiesta (uno per riga). Se non risponde, si ripiega su MyMemory: con
+# il segreto MYMEMORY_EMAIL impostato nel repository il limite giornaliero sale
+# da 5.000 a 50.000 caratteri, senza che l'indirizzo compaia nel codice.
+
+GOOGLE = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl={src}&tl=it"
+MYMEMORY = "https://api.mymemory.translated.net/get"
+LOTTO_CARATTERI = 3500
+
 
 class Traduttore:
     def __init__(self, attiva: bool):
         self.attiva = attiva
         self.fatte = 0
         self.errori = 0
-        self._motori = {}
+        self.email = os.environ.get("MYMEMORY_EMAIL", "").strip()
 
-    def _motore(self, lingua: str):
-        if lingua not in self._motori:
-            from deep_translator import GoogleTranslator
-            self._motori[lingua] = GoogleTranslator(source=lingua, target="it")
-        return self._motori[lingua]
+    def _google(self, testi: list[str], lingua: str) -> list[str] | None:
+        dati = urllib.parse.urlencode({"q": "\n".join(testi)}).encode()
+        req = urllib.request.Request(GOOGLE.format(src=lingua), data=dati, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            risposta = json.load(r)
+        righe = "".join(pezzo[0] for pezzo in risposta[0] if pezzo and pezzo[0]).split("\n")
+        righe = [r.strip() for r in righe]
+        return righe if len(righe) == len(testi) else None
 
-    def traduci(self, testo: str, lingua: str) -> str | None:
-        if not self.attiva or not testo or self.fatte >= MAX_TRADUZIONI or self.errori > 15:
-            return None
-        try:
-            risultato = self._motore(lingua).translate(testo[:4500])
-            self.fatte += 1
-            time.sleep(0.15)
-            if risultato and risultato.strip() and risultato.strip() != testo.strip():
-                return html.unescape(risultato.strip())
-        except Exception as e:  # noqa: BLE001
-            self.errori += 1
-            print(f"  traduzione non riuscita: {type(e).__name__}: {str(e)[:80]}", file=sys.stderr)
+    def _mymemory(self, testo: str, lingua: str) -> str | None:
+        parametri = {"q": testo[:500], "langpair": f"{lingua}|it"}
+        if self.email:
+            parametri["de"] = self.email
+        url = MYMEMORY + "?" + urllib.parse.urlencode(parametri)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=TIMEOUT) as r:
+            d = json.load(r)
+        if d.get("responseStatus") == 200 and not d.get("quotaFinished"):
+            return (d.get("responseData") or {}).get("translatedText")
         return None
+
+    def traduci_molti(self, testi: list[str], lingua: str) -> list[str | None]:
+        """Traduce una lista di testi; None dove la traduzione non è riuscita."""
+        if not self.attiva or not testi:
+            return [None] * len(testi)
+        risultati: list[str | None] = [None] * len(testi)
+        # lotti di testi che stanno in una richiesta
+        lotti, corrente, lung = [], [], 0
+        for i, t in enumerate(testi):
+            if corrente and lung + len(t) > LOTTO_CARATTERI:
+                lotti.append(corrente)
+                corrente, lung = [], 0
+            corrente.append(i)
+            lung += len(t) + 1
+        if corrente:
+            lotti.append(corrente)
+
+        for lotto in lotti:
+            if self.errori > 10:
+                break
+            tradotti = None
+            try:
+                tradotti = self._google([testi[i] for i in lotto], lingua)
+                time.sleep(0.4)
+            except Exception as e:  # noqa: BLE001
+                self.errori += 1
+                print(f"  Google Translate non risponde: {type(e).__name__}: {str(e)[:80]}", file=sys.stderr)
+            if tradotti is None:
+                tradotti = []
+                for i in lotto:
+                    try:
+                        tradotti.append(self._mymemory(testi[i], lingua))
+                        time.sleep(0.3)
+                    except Exception as e:  # noqa: BLE001
+                        self.errori += 1
+                        tradotti.append(None)
+                        print(f"  MyMemory non risponde: {type(e).__name__}", file=sys.stderr)
+                        if self.errori > 10:
+                            break
+            for i, t in zip(lotto, tradotti):
+                if t and t.strip() and t.strip() != testi[i].strip():
+                    risultati[i] = html.unescape(t.strip())
+                    self.fatte += 1
+        return risultati
 
 
 def applica_traduzioni(articoli: list[dict], precedenti: dict, trad: Traduttore) -> None:
-    """Prima i titoli di tutti gli articoli, poi le anteprime finché c'è margine."""
-    da_fare = []
+    """Riusa le traduzioni già fatte; traduce il resto, prima i titoli e poi le anteprime."""
+    titoli, anteprime = [], []
     for a in articoli:
         if a["lingua"] == "it":
             continue
-        vecchio = precedenti.get(a["id"])
-        # riusa la traduzione già fatta se il testo originale non è cambiato
-        if vecchio and vecchio.get("titoloOriginale") == a["titolo"]:
-            a["titoloOriginale"], a["titolo"] = vecchio["titoloOriginale"], vecchio["titolo"]
-            a["tradotto"] = True
-            if vecchio.get("descOriginale") == a["desc"] and vecchio.get("desc"):
-                a["descOriginale"], a["desc"] = vecchio["descOriginale"], vecchio["desc"]
-            else:
-                da_fare.append(a)
-            continue
-        t = trad.traduci(a["titolo"], a["lingua"])
-        if t:
-            a["titoloOriginale"], a["titolo"], a["tradotto"] = a["titolo"], t, True
-            da_fare.append(a)
-    for a in da_fare:
-        if a["desc"] and "descOriginale" not in a:
-            d = trad.traduci(a["desc"], a["lingua"])
-            if d:
-                a["descOriginale"], a["desc"] = a["desc"], d
+        vecchio = precedenti.get(a["id"]) or {}
+        if vecchio.get("titoloOriginale") == a["titolo"]:
+            a["titoloOriginale"], a["titolo"], a["tradotto"] = vecchio["titoloOriginale"], vecchio["titolo"], True
+        else:
+            titoli.append(a)
+        if a["desc"] and vecchio.get("descOriginale") == a["desc"] and vecchio.get("desc"):
+            a["descOriginale"], a["desc"] = vecchio["descOriginale"], vecchio["desc"]
+        elif a["desc"]:
+            anteprime.append(a)
+
+    for lingua in sorted({a["lingua"] for a in titoli + anteprime}):
+        gruppo = [a for a in titoli if a["lingua"] == lingua]
+        for a, t in zip(gruppo, trad.traduci_molti([a["titolo"] for a in gruppo], lingua)):
+            if t:
+                a["titoloOriginale"], a["titolo"], a["tradotto"] = a["titolo"], t, True
+        gruppo = [a for a in anteprime if a["lingua"] == lingua]
+        for a, t in zip(gruppo, trad.traduci_molti([a["desc"] for a in gruppo], lingua)):
+            if t:
+                a["descOriginale"], a["desc"] = a["desc"], t
 
 
 # ── programma ────────────────────────────────────────────────────────────
@@ -236,7 +291,7 @@ def main() -> int:
     trad = Traduttore(not args.no_trad)
     applica_traduzioni(nuovi, precedenti, trad)
     if trad.attiva:
-        print(f"traduzioni eseguite: {trad.fatte}, errori: {trad.errori}")
+        print(f"testi tradotti: {trad.fatte}, errori di traduzione: {trad.errori}")
 
     # unisce con lo storico: gli articoli spariti dal feed restano per qualche giorno
     per_id = {a["id"]: a for a in nuovi}
