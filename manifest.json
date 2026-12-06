@@ -1,12 +1,12 @@
 {
-  "id": "./",
+  "id": "/Osservatorio-internazionale/",
   "name": "Osservatorio Geopolitico",
   "short_name": "Geopolitica",
   "description": "Analisi geopolitiche e notizie internazionali da 45 fonti, aggiornate ogni ora e tradotte in italiano",
   "lang": "it",
   "dir": "ltr",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/Osservatorio-internazionale/",
+  "scope": "/Osservatorio-internazionale/",
   "display": "standalone",
   "background_color": "#0B0F14",
   "theme_color": "#0F1520",
@@ -16,25 +16,25 @@
   ],
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "/Osservatorio-internazionale/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "/Osservatorio-internazionale/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-maskable-192.png",
+      "src": "/Osservatorio-internazionale/icon-maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icon-maskable-512.png",
+      "src": "/Osservatorio-internazionale/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -44,10 +44,10 @@
     {
       "name": "Articoli salvati",
       "short_name": "Salvati",
-      "url": "./#vista=salvati",
+      "url": "/Osservatorio-internazionale/#vista=salvati",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "/Osservatorio-internazionale/icon-192.png",
           "sizes": "192x192"
         }
       ]

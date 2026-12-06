@@ -3,7 +3,7 @@
  *   vedono subito), la copia in cache solo se si è offline.
  * - Caratteri e icone: prima la cache (non cambiano).
  * Cambiare VERSIONE quando si aggiungono o rinominano file statici. */
-const VERSIONE = "osg-v3";
+const VERSIONE = "osg-v4";
 const GUSCIO = [
   "./", "./index.html", "./app.js", "./stile.css", "./manifest.json", "./fonti.json",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-192.png", "./apple-touch-icon.png",
