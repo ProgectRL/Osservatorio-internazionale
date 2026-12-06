@@ -535,5 +535,22 @@ document.addEventListener("visibilitychange", () => {
 });
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(e => console.warn("SW:", e)));
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(e => console.warn("SW:", e)));
 }
+
+// pulsante "Installa l'app": compare solo quando il browser permette l'installazione
+let richiestaInstalla = null;
+const btnInstalla = document.getElementById("btnInstalla");
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  richiestaInstalla = e;
+  btnInstalla.hidden = false;
+});
+btnInstalla.addEventListener("click", async () => {
+  if (!richiestaInstalla) return;
+  richiestaInstalla.prompt();
+  await richiestaInstalla.userChoice.catch(() => null);
+  richiestaInstalla = null;
+  btnInstalla.hidden = true;
+});
+window.addEventListener("appinstalled", () => { btnInstalla.hidden = true; richiestaInstalla = null; });
