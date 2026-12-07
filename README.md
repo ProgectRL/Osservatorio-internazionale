@@ -53,3 +53,8 @@ non compare nel codice.
 In `fonti.json` alcune fonti hanno `"attiva": false` con una `nota` che spiega il motivo
 (ad esempio ISPI e Chatham House bloccano i lettori automatici). Si possono riattivare
 quando il problema si risolve.
+
+## Licenza
+
+Il codice è distribuito con licenza [MIT](LICENSE). Titoli, anteprime e articoli restano
+delle rispettive testate: il sito ne mostra solo un estratto con il link alla fonte originale.
